@@ -1,8 +1,13 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import jdcLogo from './img/jdcpartners.png'
 import sjaLogo from './img/sja_logo.png'
 import heroBg from './img/bg.jpeg'
 import { saveResultAsImage } from './saveResultImage'
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
 
 const paths = {
   shuffle: 'M3 6h2c5 0 7 12 12 12h4m-4-4 4 4-4 4M3 18h2c1.8 0 3.2-1.5 4.5-3.6m5-5C15.5 7.3 16.8 6 18 6h3m-4-4 4 4-4 4',
@@ -22,6 +27,8 @@ const paths = {
   arrow: 'M4 12h15m-6-6 6 6-6 6',
   check: 'm5 12 4 4L19 6',
   download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+  plusSquare: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm7 5v8m-4-4h8',
+  fullscreen: 'M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3',
 }
 
 type IconName = keyof typeof paths
@@ -78,8 +85,68 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [saveNotice, setSaveNotice] = useState('')
   const [round, setRound] = useState(0)
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
+  const [showInstallHelp, setShowInstallHelp] = useState(false)
+  const [isStandalone, setIsStandalone] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
+  const canUseFullscreen = typeof document !== 'undefined' && typeof document.documentElement.requestFullscreen === 'function'
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true
+    setIsStandalone(standalone)
+
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault()
+      setInstallPrompt(event as BeforeInstallPromptEvent)
+    }
+    const onInstalled = () => {
+      setInstallPrompt(null)
+      setShowInstallHelp(false)
+      setIsStandalone(true)
+    }
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement))
+    }
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('appinstalled', onInstalled)
+    document.addEventListener('fullscreenchange', onFullscreenChange)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('appinstalled', onInstalled)
+      document.removeEventListener('fullscreenchange', onFullscreenChange)
+    }
+  }, [])
+
+  async function addShortcut() {
+    if (installPrompt) {
+      await installPrompt.prompt()
+      const choice = await installPrompt.userChoice
+      if (choice.outcome === 'accepted') {
+        setInstallPrompt(null)
+        setShowInstallHelp(false)
+      }
+      return
+    }
+    setShowInstallHelp((prev) => !prev)
+  }
+
+  async function toggleFullscreen() {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen()
+      } else {
+        await document.exitFullscreen()
+      }
+    } catch {
+      setShowInstallHelp(true)
+    }
+  }
   const names = roster.split('\n').map((line) => line.trim()).filter((name) => name && name !== emptyRoster)
   const remaining = total - names.length
   const valid = remaining === 0
@@ -141,9 +208,9 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <header className="border-b border-line bg-white">
-        <div className="mx-auto flex min-h-16 max-w-[1184px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-8">
+        <div className="mx-auto flex min-h-16 max-w-[1184px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-8">
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <div className="flex shrink-0 items-center gap-2 rounded-xl border border-line bg-white px-2.5 py-1.5 shadow-[0_1px_3px_#2819490a]">
               <img
@@ -160,10 +227,51 @@ export default function App() {
             </div>
             <span className="text-[18px] font-extrabold tracking-[-.045em] sm:text-[20px]">환경팀 인원배치</span>
           </div>
+          {!isStandalone && (
+            <div className="flex items-center gap-1.5">
+              {canUseFullscreen && (
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-line bg-white px-2.5 py-1.5 text-xs font-bold text-muted hover:bg-[#f6f4f9] sm:hidden"
+                >
+                  <Icon name="fullscreen" size={14} />
+                  {isFullscreen ? '창 모드' : '전체 화면'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={addShortcut}
+                aria-expanded={installPrompt ? undefined : showInstallHelp}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#d8ccf2] bg-[#f4f0fc] px-2.5 py-1.5 text-xs font-bold text-accent hover:bg-[#eae2fa]"
+              >
+                <Icon name="plusSquare" size={14} />
+                단축아이콘 추가
+              </button>
+            </div>
+          )}
         </div>
+        {showInstallHelp && !isStandalone && (
+          <div className="border-t border-line bg-[#f9f7fd] px-3 py-3 text-xs leading-5 text-[#3e3257] sm:px-8">
+            <div className="mx-auto flex max-w-[1184px] items-start justify-between gap-3">
+              <div className="space-y-1 break-keep">
+                <p className="font-bold text-accent">홈 화면에 단축아이콘을 추가하면 앱처럼 전체 화면으로 실행됩니다.</p>
+                <p>• <strong>갤럭시 / 안드로이드</strong>: 브라우저 메뉴(⋮ 또는 ≡) → <strong>현재 페이지 추가 / 앱 설치 → 홈 화면</strong></p>
+                <p>• <strong>아이폰 (Safari)</strong>: 화면 아래/위 공유 버튼(□↑) → <strong>홈 화면에 추가</strong></p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowInstallHelp(false)}
+                className="shrink-0 rounded-lg px-2 py-1 font-bold text-muted hover:bg-white"
+              >
+                닫기
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
-      <main className="mx-auto max-w-[1184px] px-4 pt-4 sm:px-8 sm:pt-8">
+      <main className="mx-auto max-w-[1184px] px-3 pt-3 sm:px-8 sm:pt-8">
         <section className="relative isolate overflow-hidden rounded-[28px] bg-[#22163d] text-white shadow-[0_12px_28px_#35216724]">
           <img src={heroBg} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20 size-full object-cover object-center" />
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#1d1236]/88 via-[#1d1236]/60 to-[#1d1236]/20" />
