@@ -1,0 +1,10 @@
+{
+  "description": "갤럭시 S26 화면에 맞춰 21명을 지정된 시설별 인원수에 따라 무작위 배치하고, 공정한 구역 배정을 돕습니다.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
