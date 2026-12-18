@@ -1,15 +1,15 @@
 {
-  "name": "환경팀 인원배치",
+  "name": "환경팀 인원 배치",
   "short_name": "환경팀 배치",
-  "description": "21명을 지정된 11개 구역에 무작위로 공정하게 배치합니다.",
+  "description": "참가자 21명을 11개 구역의 정원에 맞춰 배치합니다.",
   "lang": "ko",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "fullscreen"],
   "orientation": "portrait",
-  "background_color": "#f6f4f9",
-  "theme_color": "#f6f4f9",
+  "background_color": "#f5f6f2",
+  "theme_color": "#f5f6f2",
   "icons": [
     {
       "src": "/icon-192.png",

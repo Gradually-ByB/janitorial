@@ -69,7 +69,7 @@ export async function saveResultAsImage(options: {
   checkIconPath: string
 }): Promise<void> {
   const { items, total, round, checkIconPath } = options
-  const fontFamily = "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+  const fontFamily = "'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
 
   try {
     await document.fonts?.ready
@@ -125,14 +125,14 @@ export async function saveResultAsImage(options: {
   ctx.scale(scale, scale)
 
   // Page backdrop
-  ctx.fillStyle = '#f6f4f9'
+  ctx.fillStyle = '#f5f6f2'
   ctx.fillRect(0, 0, canvasWidth, canvasHeight)
 
   // Main result card
   const cardX = outerPad
   const cardY = outerPad
   ctx.save()
-  ctx.shadowColor = 'rgba(40, 25, 73, 0.06)'
+  ctx.shadowColor = 'rgba(38, 53, 45, 0.06)'
   ctx.shadowBlur = 20
   ctx.shadowOffsetY = 6
   drawRoundedRect(ctx, cardX, cardY, cardWidth, cardHeight, 24)
@@ -141,7 +141,7 @@ export async function saveResultAsImage(options: {
   ctx.restore()
 
   drawRoundedRect(ctx, cardX, cardY, cardWidth, cardHeight, 24)
-  ctx.strokeStyle = '#e7e1ef'
+  ctx.strokeStyle = '#e2e5df'
   ctx.lineWidth = 1.5
   ctx.stroke()
 
@@ -149,13 +149,13 @@ export async function saveResultAsImage(options: {
   let cursorY = cardY + cardPad
 
   // Header
-  ctx.fillStyle = '#5633bc'
-  ctx.font = `800 12px ${fontFamily}`
+  ctx.fillStyle = '#69766e'
+  ctx.font = `600 12px ${fontFamily}`
   ctx.textBaseline = 'top'
-  ctx.fillText('STEP 02', contentX, cursorY)
+  ctx.fillText('환경팀 인원 배치', contentX, cursorY)
 
-  ctx.fillStyle = '#231939'
-  ctx.font = `800 26px ${fontFamily}`
+  ctx.fillStyle = '#26352d'
+  ctx.font = `700 26px ${fontFamily}`
   ctx.fillText('구역별 추첨 결과', contentX, cursorY + 20)
 
   const now = formatDateLabels(new Date())
@@ -167,9 +167,9 @@ export async function saveResultAsImage(options: {
   const pillY = cursorY + 12
 
   drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 999)
-  ctx.fillStyle = '#f0ebfc'
+  ctx.fillStyle = '#eef4ef'
   ctx.fill()
-  ctx.fillStyle = '#5633bc'
+  ctx.fillStyle = '#20563f'
   ctx.textBaseline = 'middle'
   ctx.fillText(now.display, pillX + 12, pillY + pillH / 2)
 
@@ -177,14 +177,14 @@ export async function saveResultAsImage(options: {
 
   // Status banner
   drawRoundedRect(ctx, contentX, cursorY, innerWidth, bannerHeight, 12)
-  ctx.fillStyle = '#f2f8e7'
+  ctx.fillStyle = '#f2f5f0'
   ctx.fill()
-  ctx.strokeStyle = '#e0eacb'
+  ctx.strokeStyle = '#dfe6dd'
   ctx.lineWidth = 1
   ctx.stroke()
 
-  drawSvgIcon(ctx, checkIconPath, contentX + 14, cursorY + 14, 18, '#3b5320', 2)
-  ctx.fillStyle = '#3b5320'
+  drawSvgIcon(ctx, checkIconPath, contentX + 14, cursorY + 14, 18, '#275743', 2)
+  ctx.fillStyle = '#275743'
   ctx.font = `700 15px ${fontFamily}`
   ctx.textBaseline = 'middle'
   ctx.fillText(`${total}명 전원 배치 완료`, contentX + 40, cursorY + bannerHeight / 2)
@@ -208,9 +208,9 @@ export async function saveResultAsImage(options: {
       const cellPad = 14
 
       drawRoundedRect(ctx, x, y, cellWidth, rowH, 16)
-      ctx.fillStyle = '#fbfafc'
+      ctx.fillStyle = '#ffffff'
       ctx.fill()
-      ctx.strokeStyle = '#e7e1ef'
+      ctx.strokeStyle = '#e2e5df'
       ctx.lineWidth = 1
       ctx.stroke()
 
@@ -230,15 +230,15 @@ export async function saveResultAsImage(options: {
       const countPillY = y + cellPad + 5
 
       drawRoundedRect(ctx, countPillX, countPillY, countPillW, countPillH, 999)
-      ctx.fillStyle = '#eeeaf5'
+      ctx.fillStyle = '#f1f3ef'
       ctx.fill()
-      ctx.fillStyle = '#4f3e6a'
+      ctx.fillStyle = '#536157'
       ctx.textBaseline = 'middle'
       ctx.fillText(countText, countPillX + 9, countPillY + countPillH / 2)
 
       // Zone name
-      ctx.fillStyle = '#231939'
-      ctx.font = `700 16px ${fontFamily}`
+      ctx.fillStyle = '#2c3932'
+      ctx.font = `600 16px ${fontFamily}`
       ctx.textBaseline = 'top'
       ctx.fillText(item.name, x + cellPad, y + cellPad + 44)
 
@@ -247,12 +247,12 @@ export async function saveResultAsImage(options: {
       ctx.beginPath()
       ctx.moveTo(x + cellPad, dividerY)
       ctx.lineTo(x + cellWidth - cellPad, dividerY)
-      ctx.strokeStyle = '#e7e1ef'
+      ctx.strokeStyle = '#e9ebe6'
       ctx.lineWidth = 1
       ctx.stroke()
 
       // Assigned members
-      ctx.fillStyle = '#4a3f5e'
+      ctx.fillStyle = '#69766e'
       ctx.font = `600 15px ${fontFamily}`
       ctx.textBaseline = 'top'
       item.members.forEach((member, idx) => {
@@ -263,10 +263,10 @@ export async function saveResultAsImage(options: {
   }
 
   // Subtle footer line
-  ctx.fillStyle = '#635976'
+  ctx.fillStyle = '#69766e'
   ctx.font = `500 12px ${fontFamily}`
   ctx.textBaseline = 'bottom'
-  ctx.fillText('환경팀 인원배치 · 국제학교 지원처', contentX, cardY + cardHeight - cardPad + 8)
+  ctx.fillText('환경팀 인원 배치 · 국제학교 지원처', contentX, cardY + cardHeight - cardPad + 8)
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((result) => {

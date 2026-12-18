@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { type ClipboardEvent, useEffect, useRef, useState } from 'react'
 import jdcLogo from './img/jdcpartners.png'
 import sjaLogo from './img/sja_logo.png'
-import heroBg from './img/bg.jpeg'
+import heroBg from './img/bg.png'
 import { saveResultAsImage } from './saveResultImage'
 
 interface BeforeInstallPromptEvent extends Event {
@@ -33,11 +33,11 @@ const paths = {
 
 type IconName = keyof typeof paths
 const zonePalette = {
-  green: { cls: 'bg-[#e7f3ee] text-[#285d50]', bg: '#e7f3ee', fg: '#285d50' },
-  blue: { cls: 'bg-[#e8eef9] text-[#355485]', bg: '#e8eef9', fg: '#355485' },
-  amber: { cls: 'bg-[#fcf0dc] text-[#79501b]', bg: '#fcf0dc', fg: '#79501b' },
-  coral: { cls: 'bg-[#fbebe7] text-[#904d42]', bg: '#fbebe7', fg: '#904d42' },
-  purple: { cls: 'bg-[#efedf9] text-[#5d4d8b]', bg: '#efedf9', fg: '#5d4d8b' },
+  green: { cls: 'bg-[#e8f0eb] text-[#275743]', bg: '#e8f0eb', fg: '#275743' },
+  blue: { cls: 'bg-[#e8f0eb] text-[#275743]', bg: '#e8f0eb', fg: '#275743' },
+  amber: { cls: 'bg-[#e8f0eb] text-[#275743]', bg: '#e8f0eb', fg: '#275743' },
+  coral: { cls: 'bg-[#e8f0eb] text-[#275743]', bg: '#e8f0eb', fg: '#275743' },
+  purple: { cls: 'bg-[#e8f0eb] text-[#275743]', bg: '#e8f0eb', fg: '#275743' },
 } as const
 
 type ZoneColor = keyof typeof zonePalette
@@ -57,7 +57,7 @@ const zones: { name: string; count: number; icon: IconName; theme: ZoneColor }[]
 const total = 21
 const capacity = zones.reduce((sum, zone) => sum + zone.count, 0)
 const initialRoster = Array.from({ length: total }, (_, index) => `참가자 ${String(index + 1).padStart(2, '0')}`).join('\n')
-const sample = '양일선 엄선경 윤미옥 정은향 허미숙 김미화 문덕임 이미화 현성열 황성희 오영림 송진영 안영이 김혜경 정순선 이영숙 김미숙 현옥희 이근숙 윤복경 우효순'.split(' ').join('\n')
+const sample = '양일선 엄선경 윤미옥 정은향 허미숙 김미화 문덕임 이미화 현성열 황성희 오영림 송진영 안영이 김혜경 이영숙 김미숙 현옥희 이근숙 윤복경 우효순 정순선'.split(' ').join('\n')
 const emptyRoster = '대상 없음'
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
@@ -76,12 +76,13 @@ function shuffle(names: string[]) {
   return pool
 }
 
-const panel = 'min-w-0 rounded-3xl border border-line bg-white shadow-[0_4px_18px_#28194908]'
-const secondaryButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-2.5 text-sm font-bold text-accent hover:bg-[#efebfc]'
+const panel = 'min-w-0 rounded-2xl border border-line bg-white shadow-[0_2px_8px_#26352d08]'
+const secondaryButton = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-2.5 text-sm font-semibold text-accent hover:bg-[#edf3ef]'
 
 export default function App() {
   const [roster, setRoster] = useState(initialRoster)
   const [result, setResult] = useState<string[][] | null>(null)
+  const [isDrawing, setIsDrawing] = useState(false)
   const [notice, setNotice] = useState('')
   const [saveNotice, setSaveNotice] = useState('')
   const [round, setRound] = useState(0)
@@ -90,7 +91,7 @@ export default function App() {
   const [isStandalone, setIsStandalone] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
-  const field = useRef<HTMLTextAreaElement>(null)
+  const field = useRef<HTMLInputElement>(null)
   const canUseFullscreen = typeof document !== 'undefined' && typeof document.documentElement.requestFullscreen === 'function'
 
   useEffect(() => {
@@ -147,7 +148,11 @@ export default function App() {
       setShowInstallHelp(true)
     }
   }
-  const names = roster.split('\n').map((line) => line.trim()).filter((name) => name && name !== emptyRoster)
+  const rosterEntries = roster === emptyRoster ? [] : roster.split('\n')
+  const rosterSlotCount = Math.max(total, rosterEntries.length)
+  const rosterColumns = 3
+  const rosterRows = Math.ceil(rosterSlotCount / rosterColumns)
+  const names = rosterEntries.map((line) => line.trim()).filter((name) => name && name !== emptyRoster)
   const remaining = total - names.length
   const valid = remaining === 0
 
@@ -158,12 +163,31 @@ export default function App() {
     setSaveNotice('')
   }
 
+  function updateRosterEntry(index: number, value: string) {
+    const entries = roster === emptyRoster ? [] : roster.split('\n')
+    while (entries.length <= index) entries.push('')
+    entries[index] = value
+    update(entries.join('\n'))
+  }
+
+  function pasteRoster(event: ClipboardEvent<HTMLInputElement>, startIndex: number) {
+    const pasted = event.clipboardData.getData('text')
+    if (!/[\r\n\t]/.test(pasted)) return
+    event.preventDefault()
+
+    const pastedNames = pasted.split(/[\r\n\t]+/).map((name) => name.trim()).filter((name) => name && name !== emptyRoster)
+    const entries = roster === emptyRoster ? [] : roster.split('\n')
+    pastedNames.forEach((name, offset) => {
+      const index = startIndex + offset
+      while (entries.length <= index) entries.push('')
+      entries[index] = name
+    })
+    update(entries.join('\n'))
+  }
+
   function clearRoster() {
     update(emptyRoster)
     field.current?.focus()
-    requestAnimationFrame(() => {
-      if (field.current?.value === emptyRoster) field.current.select()
-    })
   }
 
   function draw() {
@@ -171,6 +195,8 @@ export default function App() {
       field.current?.focus()
       return
     }
+    if (isDrawing) return
+
     const pool = shuffle(names)
     let offset = 0
     const assignments = zones.map(({ count }) => {
@@ -178,11 +204,23 @@ export default function App() {
       offset += count
       return group
     })
-    setResult(assignments)
-    setRound((previous) => previous + 1)
+    setIsDrawing(true)
+    setResult(null)
     setSaveNotice('')
-    setNotice(`추첨 완료: ${capacity}명 배치`)
-    requestAnimationFrame(() => heading.current?.focus())
+    setNotice('참가자를 구역별로 나누고 있습니다.')
+    window.setTimeout(() => {
+      setResult(assignments)
+      setRound((previous) => previous + 1)
+      setIsDrawing(false)
+      setNotice(`추첨 완료: ${capacity}명 배치`)
+      requestAnimationFrame(() => {
+        heading.current?.focus({ preventScroll: true })
+        heading.current?.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          block: 'start',
+        })
+      })
+    }, 2700)
   }
 
   async function saveImage() {
@@ -209,23 +247,22 @@ export default function App() {
 
   return (
     <div className="min-h-dvh">
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto flex min-h-16 max-w-[1184px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-8">
+      <header className="border-b border-line bg-[#fbfaf7]">
+        <div className="mx-auto flex min-h-[68px] max-w-[1280px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-7 lg:px-10">
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-            <div className="flex shrink-0 items-center gap-2 rounded-xl border border-line bg-white px-2.5 py-1.5 shadow-[0_1px_3px_#2819490a]">
+            <div className="flex shrink-0 items-center gap-2.5 rounded-lg border border-[#e5e3dc] bg-white px-2.5 py-1.5">
               <img
                 src={jdcLogo}
                 alt="JDC partners"
-                className="h-6 w-auto object-contain sm:h-7"
+                className="h-5 w-auto object-contain sm:h-6"
               />
-              <span aria-hidden="true" className="h-5 w-px bg-line" />
+              <span aria-hidden="true" className="h-5 w-px bg-[#e5e3dc]" />
               <img
                 src={sjaLogo}
                 alt="St. Johnsbury Academy Jeju"
-                className="h-7 w-auto object-contain sm:h-8"
+                className="h-6 w-auto object-contain sm:h-7"
               />
             </div>
-            <span className="text-[18px] font-extrabold tracking-[-.045em] sm:text-[20px]">환경팀 인원배치</span>
           </div>
           {!isStandalone && (
             <div className="flex items-center gap-1.5">
@@ -233,7 +270,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={toggleFullscreen}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-line bg-white px-2.5 py-1.5 text-xs font-bold text-muted hover:bg-[#f6f4f9] sm:hidden"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-muted hover:bg-[#f3f3ef] sm:hidden"
                 >
                   <Icon name="fullscreen" size={14} />
                   {isFullscreen ? '창 모드' : '전체 화면'}
@@ -243,7 +280,7 @@ export default function App() {
                 type="button"
                 onClick={addShortcut}
                 aria-expanded={installPrompt ? undefined : showInstallHelp}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#d8ccf2] bg-[#f4f0fc] px-2.5 py-1.5 text-xs font-bold text-accent hover:bg-[#eae2fa]"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#cad9ce] bg-[#eef4ef] px-2.5 py-1.5 text-xs font-semibold text-accent hover:bg-[#e4eee6]"
               >
                 <Icon name="plusSquare" size={14} />
                 단축아이콘 추가
@@ -252,10 +289,10 @@ export default function App() {
           )}
         </div>
         {showInstallHelp && !isStandalone && (
-          <div className="border-t border-line bg-[#f9f7fd] px-3 py-3 text-xs leading-5 text-[#3e3257] sm:px-8">
-            <div className="mx-auto flex max-w-[1184px] items-start justify-between gap-3">
+          <div className="border-t border-line bg-[#f4f5f0] px-4 py-3 text-xs leading-5 text-[#3e5147] sm:px-7 lg:px-10">
+            <div className="mx-auto flex max-w-[1280px] items-start justify-between gap-3">
               <div className="space-y-1 break-keep">
-                <p className="font-bold text-accent">홈 화면에 단축아이콘을 추가하면 앱처럼 전체 화면으로 실행됩니다.</p>
+                <p className="font-bold text-accent">홈 화면에 추가하면 앱처럼 바로 열 수 있습니다.</p>
                 <p>• <strong>갤럭시 / 안드로이드</strong>: 브라우저 메뉴(⋮ 또는 ≡) → <strong>현재 페이지 추가 / 앱 설치 → 홈 화면</strong></p>
                 <p>• <strong>아이폰 (Safari)</strong>: 화면 아래/위 공유 버튼(□↑) → <strong>홈 화면에 추가</strong></p>
               </div>
@@ -271,105 +308,142 @@ export default function App() {
         )}
       </header>
 
-      <main className="mx-auto max-w-[1184px] px-3 pt-3 sm:px-8 sm:pt-8">
-        <section className="relative isolate overflow-hidden rounded-[28px] bg-[#22163d] text-white shadow-[0_12px_28px_#35216724]">
-          <img src={heroBg} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20 size-full object-cover object-center" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#1d1236]/88 via-[#1d1236]/60 to-[#1d1236]/20" />
-          <div className="flex min-h-[180px] items-center px-5 py-7 sm:min-h-[220px] sm:px-9 sm:py-8 lg:min-h-[268px] lg:px-11">
-            <div className="min-w-0">
-              <h1 className="text-[clamp(1.875rem,6vw,3.6rem)] leading-[1.16] font-extrabold tracking-[-.065em]">구역별 <br className="sm:hidden" />인원 추첨</h1>
-              <p className="mt-3 text-sm leading-6 font-medium break-keep text-[#ede4ff] sm:text-base">한 번의 추첨으로 {total}명을<br className="hidden sm:block" /> {zones.length}개 구역에 배치하세요.</p>
+      <main className="mx-auto max-w-[1280px] px-4 pb-10 pt-7 sm:px-7 sm:pt-9 lg:px-10">
+        <section className="relative isolate overflow-hidden rounded-2xl border border-[#dfe1da] bg-[#dce7dd]">
+          <img src={heroBg} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 size-full object-cover object-center" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-[#f5f6f2]/78 via-[#f5f6f2]/56 to-[#f5f6f2]/25" />
+          <div className="relative z-20 flex min-h-[230px] flex-col justify-between gap-5 px-4 py-5 sm:min-h-[200px] sm:flex-row sm:items-end sm:px-6 sm:py-6">
+            <div>
+              <h1 className="text-[30px] leading-tight font-bold tracking-[-.04em] text-[#25332c] sm:text-[36px]">환경팀 인원 배치</h1>
+              <p className="mt-2 max-w-[620px] text-sm leading-6 break-keep text-[#4f6256] sm:text-[15px]">참가자 이름을 확인하고, 각 구역 정원에 맞춰 배치해 주세요.</p>
             </div>
+            <dl className="grid grid-cols-3 divide-x divide-[#dfe1da] rounded-xl border border-[#dce1da] bg-[#fbfcf9]/90 sm:min-w-[370px]">
+              {([
+                ['참가 인원', total, '명'],
+                ['배치 구역', zones.length, '곳'],
+                ['전체 정원', capacity, '명'],
+              ] as const).map(([label, value, unit]) => (
+                <div key={label} className="flex min-w-0 flex-col items-start gap-1.5 px-3 py-2.5 sm:px-4 sm:py-3">
+                  <div className="min-w-0">
+                    <dt className="text-xs leading-snug font-medium break-keep text-muted sm:text-[13px]">{label}</dt>
+                    <dd className="mt-1 flex items-baseline gap-1 text-[22px] leading-none font-bold tracking-tight tabular-nums text-[#26352d] sm:text-[24px]">{value}<span className="text-xs font-semibold text-muted">{unit}</span></dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
 
-        <dl className={`${panel} mt-4 grid grid-cols-3 divide-x divide-line sm:mt-5`}>
-          {([
-            ['people', '참가 인원', total, '명', 'bg-[#eee9ff] text-accent'],
-            ['pin', '배치 구역', zones.length, '곳', 'bg-[#eef1fc] text-[#3f537e]'],
-            ['grid', '전체 정원', capacity, '명', 'bg-[#edf5dc] text-[#465725]'],
-          ] as const).map(([icon, label, value, unit, color]) => (
-            <div key={label} className="flex min-w-0 flex-col items-start gap-2 px-2.5 py-3 min-[360px]:px-3 sm:flex-row sm:items-center sm:gap-3.5 sm:px-5 sm:py-4">
-              <div className={`grid size-8 shrink-0 place-items-center rounded-[11px] sm:size-11 ${color}`}><Icon name={icon} size={18} /></div>
-              <div className="min-w-0">
-                <dt className="text-sm leading-snug font-semibold break-keep text-muted">{label}</dt>
-                <dd className="mt-0.5 flex items-baseline gap-1 text-[25px] leading-none font-extrabold tracking-tight tabular-nums sm:text-[30px]">{value}<span className="text-sm font-bold text-muted">{unit}</span></dd>
-              </div>
-            </div>
-          ))}
-        </dl>
-
-        <div className="mt-4 grid items-start gap-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.35fr)] lg:mt-5 lg:gap-5">
+        <div className="mt-5 grid items-start gap-4 md:grid-cols-[minmax(310px,0.76fr)_minmax(0,1.4fr)] lg:mt-6 lg:gap-5">
           <section className={`${panel} p-4 sm:p-5 lg:p-6`} aria-labelledby="roster-heading">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <span className="text-xs font-extrabold tracking-[.13em] text-accent">STEP 01</span>
-                <h2 id="roster-heading" className="mt-1 text-[22px] leading-tight font-extrabold tracking-[-.045em]">참가자 명단</h2>
+                <p className="text-xs font-semibold text-muted">명단 입력</p>
+                <h2 id="roster-heading" className="mt-1 text-[21px] leading-tight font-bold tracking-[-.035em] text-[#26352d]">참가자 명단</h2>
               </div>
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#eee9ff] text-accent"><Icon name="list" /></span>
+              <span className="rounded-lg bg-[#eef4ef] px-3 py-2 text-sm font-bold tabular-nums text-accent">{names.length} / {total}명</span>
             </div>
-            <p id="roster-help" className="mt-2 text-sm leading-6 break-keep text-muted">팀원이름 넣기를 누르거나, 한 줄에 한 명씩 직접 입력하세요.</p>
+            <p id="roster-help" className="mt-2 text-sm leading-6 break-keep text-muted">각 칸에 한 명씩 입력하거나, 여러 줄 명단을 붙여넣으세요. 7명씩 3열로 표시됩니다.</p>
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
               <label htmlFor="roster" className="text-sm font-bold">이름 입력</label>
               <div className="flex flex-wrap items-center gap-0.5">
-                <button type="button" className={secondaryButton} onClick={() => { update(sample); field.current?.focus() }}>팀원이름 넣기</button>
-                <button type="button" className={secondaryButton} onClick={clearRoster}>비우기</button>
+                <button type="button" disabled={isDrawing} className={`${secondaryButton} disabled:cursor-wait disabled:opacity-50`} onClick={() => { update(sample); field.current?.focus() }}>팀원 명단 불러오기</button>
+                <button type="button" disabled={isDrawing} className={`${secondaryButton} disabled:cursor-wait disabled:opacity-50`} onClick={clearRoster}>비우기</button>
               </div>
             </div>
-            <textarea ref={field} id="roster" value={roster} onChange={(event) => update(event.target.value)} aria-describedby={valid ? 'roster-help roster-count' : 'roster-help roster-count roster-warning'} aria-invalid={!valid || undefined} rows={4} spellCheck={false} placeholder={'김민준\n이서연\n박지우'} className="block w-full rounded-2xl border border-[#b5aac9] bg-[#f9f7fd] px-3.5 py-2.5 text-sm leading-[1.65rem] font-medium outline-accent placeholder:text-muted aria-invalid:border-[#ac4b42]" />
-            <div id="roster-count" className="mt-3 flex flex-wrap items-center justify-between gap-1 text-sm text-muted">
-              <span className={valid ? 'inline-flex items-center gap-1 font-bold text-[#3b5320]' : ''}>{valid && <Icon name="check" size={16} />}{valid ? '추첨 준비 완료' : '입력 인원'}</span>
-              <span className="tabular-nums"><strong className="text-accent">{names.length}</strong> / {total}명</span>
+            <div className="mt-2 rounded-lg border border-[#d5d9d2] bg-[#f7f9f6] p-1.5">
+              <div className="grid grid-flow-col grid-cols-3 gap-1.5" style={{ gridTemplateRows: `repeat(${rosterRows}, minmax(0, auto))` }}>
+                {Array.from({ length: rosterSlotCount }, (_, index) => {
+                  const number = String(index + 1).padStart(2, '0')
+                  const value = rosterEntries[index] ?? ''
+                  return (
+                    <label key={index} className="flex min-w-0 items-center gap-1.5 rounded-md border border-[#e2e8e2] bg-white px-1.5 py-1 focus-within:border-accent focus-within:ring-1 focus-within:ring-[#20563f26]">
+                      <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded bg-[#eef4ef] text-[9px] font-bold tabular-nums text-accent">{number}</span>
+                      <input
+                        ref={index === 0 ? field : undefined}
+                        type="text"
+                        value={value}
+                        disabled={isDrawing}
+                        onChange={(event) => updateRosterEntry(index, event.target.value)}
+                        onPaste={(event) => pasteRoster(event, index)}
+                        aria-label={`참가자 ${number} 이름`}
+                        aria-describedby={valid ? 'roster-help roster-count' : 'roster-help roster-count roster-warning'}
+                        aria-invalid={!value.trim() || undefined}
+                        placeholder="이름 입력"
+                        autoComplete="off"
+                        className="min-w-0 w-full border-0 bg-transparent py-1 text-[12px] font-medium text-[#26352d] outline-none placeholder:text-[#9aa39c]"
+                      />
+                    </label>
+                  )
+                })}
+              </div>
             </div>
-            <progress aria-label="명단 입력 진행률" value={Math.min(names.length, total)} max={total} className="mt-2 block h-1.5 w-full overflow-hidden rounded-full appearance-none bg-[#eee9f7] [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-[#eee9f7] [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-accent" />
+            <div id="roster-count" className="mt-3 flex flex-wrap items-center justify-between gap-1 text-sm text-muted">
+              <span className={valid ? 'inline-flex items-center gap-1 font-semibold text-[#275743]' : ''}>{valid && <Icon name="check" size={16} />}{valid ? '추첨할 수 있습니다' : '현재 입력 인원'}</span>
+              <span className="tabular-nums"><strong className="text-[#26352d]">{names.length}</strong> / {total}명</span>
+            </div>
+            <progress aria-label="명단 입력 진행률" value={Math.min(names.length, total)} max={total} className="mt-2 block h-1.5 w-full overflow-hidden rounded-full appearance-none bg-[#e9ece7] [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-[#e9ece7] [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-accent" />
             <div id="roster-warning" role="status" aria-atomic="true">
               {!valid && (
-                <p className="mt-3 rounded-xl border border-[#e8bdb7] bg-[#fff2ef] px-3 py-2 text-sm leading-5 break-keep text-[#842e28]">
+                <p className="mt-3 rounded-lg border border-[#efd4cd] bg-[#fff7f4] px-3 py-2 text-sm leading-5 break-keep text-[#7d4034]">
                   <strong>{remaining > 0 ? `참가자가 ${remaining}명 부족합니다.` : `참가자가 ${-remaining}명 초과되었습니다.`}</strong>{' '}
                   {remaining > 0 ? `이름을 ${remaining}명 더 입력하면 추첨할 수 있습니다.` : `이름을 ${-remaining}명 삭제하면 추첨할 수 있습니다.`}
                 </p>
               )}
             </div>
-            <button type="button" onClick={draw} aria-describedby={valid ? undefined : 'roster-warning'} className="relative mt-4 flex min-h-13 w-full items-center justify-center gap-2 rounded-[14px] bg-accent px-10 py-2.5 text-base font-extrabold text-white shadow-[0_4px_10px_#5633bc3d] outline-accent hover:bg-[#47289d]">
-              <Icon name="shuffle" size={19} />{result ? '다시 추첨하기' : '랜덤 추첨하기'}<span className="absolute right-3 grid size-7 place-items-center rounded-lg bg-[#ffffff24]"><Icon name="arrow" size={16} /></span>
+            <button type="button" onClick={draw} disabled={isDrawing} aria-busy={isDrawing || undefined} aria-describedby={valid ? undefined : 'roster-warning'} className={`mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-[15px] font-bold text-white outline-accent disabled:cursor-wait ${isDrawing ? 'draw-gradient-button' : 'bg-accent hover:bg-[#194632]'}`}>
+              <span className={isDrawing ? 'draw-shuffle' : ''}><Icon name="shuffle" size={18} /></span>{isDrawing ? '참가자를 섞는 중…' : result ? '다시 추첨하기' : '인원 배치 추첨'}
             </button>
-            <p className="mt-3 text-center text-sm leading-5 font-semibold text-accent">추첨 방식: 피셔–예이츠 셔플 <span lang="en">(Fisher–Yates)</span></p>
-            <p role="status" className="mt-1.5 text-center text-sm leading-5 text-muted">{notice || '명단과 결과는 새로고침하면 초기화됩니다.'}</p>
+            <p className="mt-3 text-center text-xs leading-5 text-muted">{isDrawing ? '잠시만 기다려 주세요. 각 구역에 이름을 배치하고 있습니다.' : '각 구역의 정원에 맞춰 무작위로 배치합니다.'}</p>
+            <p role="status" className="mt-1 text-center text-xs leading-5 text-muted">{notice || '새로 고침하면 입력 내용이 초기화됩니다.'}</p>
           </section>
 
           <section className={`${panel} p-4 sm:p-5 lg:p-6`} aria-labelledby="zones-heading">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
               <div>
-                <span className="text-xs font-extrabold tracking-[.13em] text-accent">STEP 02</span>
-                <h2 id="zones-heading" tabIndex={-1} ref={heading} className="mt-1 rounded text-[22px] leading-tight font-extrabold tracking-[-.045em] outline-offset-4 focus:outline-2 focus:outline-accent">{result ? '구역별 추첨 결과' : '구역별 배치 현황'}</h2>
+                <p className="text-xs font-semibold text-muted">배치 현황</p>
+                <h2 id="zones-heading" tabIndex={-1} ref={heading} className="mt-1 scroll-mt-4 rounded text-[21px] leading-tight font-bold tracking-[-.035em] text-[#26352d] outline-offset-4 focus:outline-2 focus:outline-accent">{isDrawing ? '구역별 배치 중' : result ? '구역별 추첨 결과' : '구역별 배치 현황'}</h2>
               </div>
               {result
-                ? <button type="button" className={`${secondaryButton} border border-line`} onClick={saveImage}><Icon name="download" size={16} /> 저장</button>
-                : <span className="rounded-full bg-[#f0ebfc] px-2.5 py-1.5 text-xs font-bold text-accent">총 {zones.length}개 구역</span>}
+                ? <button type="button" className={`${secondaryButton} border border-line`} onClick={saveImage}><Icon name="download" size={16} /> 결과 이미지 저장</button>
+                : <span className="text-sm font-medium text-muted">{isDrawing ? '이름을 섞고 있습니다' : `총 ${zones.length}개 구역 · 정원 ${capacity}명`}</span>}
             </div>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#e0eacb] bg-[#f2f8e7] px-3 py-2 text-sm font-bold text-[#3b5320]">
-              <span className="inline-flex items-center gap-1.5"><Icon name="check" size={16} />{result ? `${total}명 전원 배치 완료` : `${total}명 전원 배치 · 대기 없음`}</span>
-              {result && <span className="tabular-nums">{round}회차</span>}
+            <div aria-live="polite" className={`mb-4 flex flex-wrap items-center justify-between gap-1.5 rounded-lg px-3 py-2.5 text-sm text-[#3d5547] ${isDrawing ? 'draw-gradient-status' : 'bg-[#f2f5f0]'}`}>
+              <span className="inline-flex items-center gap-1.5 font-semibold">{isDrawing ? <span className="draw-shuffle"><Icon name="shuffle" size={16} /></span> : <Icon name="check" size={16} />}{isDrawing ? '참가자를 구역별로 배치하고 있습니다' : result ? `${total}명 배치 완료` : `${total}명 배치 예정`}</span>
+              {result && <span className="tabular-nums text-xs font-medium text-muted">{round}회차</span>}
             </div>
             {result && <p role="status" className={saveNotice ? 'mb-3 text-sm font-semibold text-accent' : 'sr-only'}>{saveNotice}</p>}
-            <ul className="grid gap-2 min-[360px]:grid-cols-2 lg:grid-cols-3 lg:gap-2.5">
+            <ul className="grid gap-2 min-[480px]:grid-cols-2 xl:grid-cols-3 lg:gap-2.5">
               {zones.map(({ name, count, icon, theme }, index) => (
-                <li key={name} className="min-w-0 rounded-2xl border border-line bg-[#fbfafc] p-2.5 sm:p-3">
+                <li key={name} className={`min-w-0 rounded-xl border p-3 transition-colors ${isDrawing ? 'border-[#d1ded4] bg-[#fbfcfa]' : 'border-[#e2e5df] bg-white hover:border-[#c8d6cc]'}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`grid size-8 shrink-0 place-items-center rounded-[10px] ${zonePalette[theme].cls}`}><Icon name={icon} size={17} /></span>
-                    <span className="shrink-0 rounded-full bg-[#eeeaf5] px-2 py-1 text-xs font-extrabold text-[#4f3e6a] tabular-nums">{count}명</span>
+                    <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${zonePalette[theme].cls}`}><Icon name={icon} size={17} /></span>
+                    <span className="shrink-0 rounded-md bg-[#f1f3ef] px-2 py-1 text-xs font-semibold text-[#536157] tabular-nums">정원 {count}명</span>
                   </div>
-                  <p className="mt-1.5 text-sm leading-5 font-bold break-keep">{name}</p>
-                  {result && <ul className="mt-2 space-y-1 border-t border-line pt-2 text-sm font-medium text-muted [overflow-wrap:anywhere]">{result[index].map((person, i) => <li key={i}>{person}</li>)}</ul>}
+                  <p className="mt-2 text-sm leading-5 font-semibold break-keep text-[#2c3932]">{name}</p>
+                  {isDrawing && (
+                    <ul aria-hidden="true" className="mt-2 grid gap-1 border-t border-[#e9ebe6] pt-2" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
+                      {Array.from({ length: count }, (_, slot) => (
+                        <li key={slot} className="draw-gradient-tile h-8 rounded-md border border-[#b9cdbf]" style={{ animationDelay: `${((index * 70) + (slot * 120)) % 800}ms` }} />
+                      ))}
+                    </ul>
+                  )}
+                  {result && (
+                    <ul className="mt-2 grid gap-1 border-t border-[#e9ebe6] pt-2" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
+                      {result[index].map((person, i) => (
+                        <li key={i} className="min-w-0 rounded-md border border-[#b9cdbf] bg-[#dce8df] px-1.5 py-1.5 text-center text-[13px] font-bold leading-5 text-[#183a2b] [overflow-wrap:anywhere]">{person}</li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ul>
           </section>
         </div>
       </main>
-      <footer className="mx-auto mt-6 max-w-[1184px] px-4 pb-8 text-sm text-muted sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-line pt-4">
-          <p className="break-keep">&copy; 2026 국제학교 지원처. All rights reserved. </p>
+      <footer className="mx-auto max-w-[1280px] px-4 pb-8 pt-2 text-xs text-muted sm:px-7 lg:px-10">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-[#dfe1da] pt-4">
+          <p className="break-keep">&copy; 2026 국제학교 지원처</p>
         </div>
       </footer>
     </div>
