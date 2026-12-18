@@ -352,8 +352,12 @@ export default function App() {
                 <button type="button" disabled={isDrawing} className={`${rosterButton} border-[#d5ddd7] bg-white text-[#536157] hover:bg-[#f3f6f3]`} onClick={clearRoster}><Icon name="trash" size={15} />비우기</button>
               </div>
             </div>
-            <div className="mt-2 rounded-lg border border-[#d5d9d2] bg-[#f7f9f6] p-1.5">
-              <div className="grid grid-flow-col grid-cols-3 gap-1.5" style={{ gridTemplateRows: `repeat(${rosterRows}, minmax(0, auto))` }}>
+            <div className="relative mt-2 rounded-lg border border-[#d5d9d2] bg-[#f7f9f6] p-1.5">
+              <div
+                aria-hidden={isDrawing || undefined}
+                className={`grid grid-flow-col grid-cols-3 gap-1.5 transition-[filter,opacity] duration-300 ${isDrawing ? 'blur-[3px] opacity-45' : ''}`}
+                style={{ gridTemplateRows: `repeat(${rosterRows}, minmax(0, auto))` }}
+              >
                 {Array.from({ length: rosterSlotCount }, (_, index) => {
                   const number = String(index + 1).padStart(2, '0')
                   const value = rosterEntries[index] ?? ''
@@ -378,6 +382,16 @@ export default function App() {
                   )
                 })}
               </div>
+              {isDrawing && (
+                <div aria-hidden="true" className="absolute inset-1.5 z-10 flex items-center justify-center rounded-md bg-white/35">
+                  <div className="flex items-center gap-2.5 rounded-full border border-[#c9d9cd] bg-white/95 px-4 py-2.5 text-sm font-bold text-accent shadow-[0_4px_16px_#26352d18]">
+                    <span className="grid size-8 place-items-center rounded-full bg-[#e8f0eb]">
+                      <span className="draw-shuffle"><Icon name="shuffle" size={18} /></span>
+                    </span>
+                    <span>이름을 섞고 있어요</span>
+                  </div>
+                </div>
+              )}
             </div>
             <div id="roster-count" className="mt-3 flex flex-wrap items-center justify-between gap-1 text-sm text-muted">
               <span className={valid ? 'inline-flex items-center gap-1 font-semibold text-[#275743]' : ''}>{valid && <Icon name="check" size={16} />}{valid ? '추첨할 수 있습니다' : '현재 입력 인원'}</span>
