@@ -29,6 +29,7 @@ const paths = {
   download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
   plusSquare: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm7 5v8m-4-4h8',
   fullscreen: 'M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3',
+  trash: 'M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14m-7 4v6m4-6v6',
 }
 
 type IconName = keyof typeof paths
@@ -78,6 +79,7 @@ function shuffle(names: string[]) {
 
 const panel = 'min-w-0 rounded-2xl border border-line bg-white shadow-[0_2px_8px_#26352d08]'
 const secondaryButton = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-2.5 text-sm font-semibold text-accent hover:bg-[#edf3ef]'
+const rosterButton = 'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[13px] font-semibold shadow-[0_1px_2px_#26352d12] transition-colors active:translate-y-px disabled:cursor-wait disabled:opacity-50'
 
 export default function App() {
   const [roster, setRoster] = useState(initialRoster)
@@ -344,11 +346,10 @@ export default function App() {
               <span className="rounded-lg bg-[#eef4ef] px-3 py-2 text-sm font-bold tabular-nums text-accent">{names.length} / {total}명</span>
             </div>
             <p id="roster-help" className="mt-2 text-sm leading-6 break-keep text-muted">각 칸에 한 명씩 입력하거나, 여러 줄 명단을 붙여넣으세요. 7명씩 3열로 표시됩니다.</p>
-            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
-              <label htmlFor="roster" className="text-sm font-bold">이름 입력</label>
-              <div className="flex flex-wrap items-center gap-0.5">
-                <button type="button" disabled={isDrawing} className={`${secondaryButton} disabled:cursor-wait disabled:opacity-50`} onClick={() => { update(sample); field.current?.focus() }}>팀원 명단 불러오기</button>
-                <button type="button" disabled={isDrawing} className={`${secondaryButton} disabled:cursor-wait disabled:opacity-50`} onClick={clearRoster}>비우기</button>
+            <div className="mt-1 flex items-center">
+              <div className="flex w-full flex-wrap items-center justify-between gap-1.5">
+                <button type="button" disabled={isDrawing} className={`${rosterButton} border-[#b9cdbf] bg-[#eef4ef] text-accent hover:bg-[#e2ece4]`} onClick={() => { update(sample); field.current?.focus() }}><Icon name="list" size={15} />팀원 명단 불러오기</button>
+                <button type="button" disabled={isDrawing} className={`${rosterButton} border-[#d5ddd7] bg-white text-[#536157] hover:bg-[#f3f6f3]`} onClick={clearRoster}><Icon name="trash" size={15} />비우기</button>
               </div>
             </div>
             <div className="mt-2 rounded-lg border border-[#d5d9d2] bg-[#f7f9f6] p-1.5">
