@@ -348,7 +348,7 @@ export default function App() {
             <p id="roster-help" className="mt-2 text-sm leading-6 break-keep text-muted">각 칸에 한 명씩 입력하거나, 여러 줄 명단을 붙여넣으세요. 7명씩 3열로 표시됩니다.</p>
             <div className="mt-1 flex items-center">
               <div className="flex w-full flex-wrap items-center justify-between gap-1.5">
-                <button type="button" disabled={isDrawing} className={`${rosterButton} border-[#b9cdbf] bg-[#eef4ef] text-accent hover:bg-[#e2ece4]`} onClick={() => { update(sample); field.current?.focus() }}><Icon name="list" size={15} />팀원 명단 불러오기</button>
+                <button type="button" disabled={isDrawing} className={`${rosterButton} border-[#b9cdbf] bg-[#eef4ef] text-accent hover:bg-[#e2ece4]`} onClick={() => { field.current?.blur(); update(sample) }}><Icon name="list" size={15} />팀원 명단 불러오기</button>
                 <button type="button" disabled={isDrawing} className={`${rosterButton} border-[#d5ddd7] bg-white text-[#536157] hover:bg-[#f3f6f3]`} onClick={clearRoster}><Icon name="trash" size={15} />비우기</button>
               </div>
             </div>
